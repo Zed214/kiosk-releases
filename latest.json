@@ -1,0 +1,8 @@
+{
+  "versionName": "1.4",
+  "apk_url": "https://github.com/Zed214/kiosk-releases/releases/latest/download/app-release.apk",
+  "signature_checksum": "dnpAwREkisqDc4TQFh-CZGfRtUlTfSb9nq4E7MuICPw",
+  "update_url": "https://github.com/Zed214/kiosk-releases/releases/latest/download/update.json",
+  "test_url": "https://zed214.github.io/kiosk-releases/test/",
+  "test_host": "zed214.github.io"
+}
