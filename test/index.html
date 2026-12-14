@@ -102,6 +102,13 @@
   </section>
 
   <section>
+    <h2>9. Stav tabletu pre aplikáciu</h2>
+    <p class="expect">V kiosku tu uvidíte batériu, nabíjanie a Wi‑Fi, ktoré stránka dostala cez <code>window.KioskTablet</code>. Po pripojení alebo odpojení nabíjačky sa údaje zmenia samé. V bežnom prehliadači sa zobrazí „Mimo kiosku“.</p>
+    <div class="info" id="kiosk-status">Čakám na údaje…</div>
+    <div class="out" id="kiosk-events"></div>
+  </section>
+
+  <section>
     <h2>Informácie</h2>
     <div class="info" id="info"></div>
   </section>
@@ -129,6 +136,28 @@
       e.preventDefault();
     }
   });
+
+
+  // Tablet status from the kiosk app (window.KioskTablet + 'kiosk-status' event).
+  let statusEvents = 0;
+  function showStatus(st) {
+    if (!st) return;
+    const net = st.ethernet ? 'LAN' : st.wifi ? 'Wi‑Fi, signál ' + st.signal + '/4' + (st.signalDbm != null ? ' (' + st.signalDbm + ' dBm)' : '') : 'bez siete';
+    out('kiosk-status', [
+      'Batéria: ' + (st.battery != null ? st.battery + ' %' : '–') + (st.charging ? ' – nabíja sa (' + st.plug + ')' : '') + (st.batteryFull ? ', plná' : ''),
+      'Teplota batérie: ' + (st.temperature != null ? st.temperature + ' °C' : '–'),
+      'Sieť: ' + net,
+      'Verzia kiosku: ' + st.appVersion,
+      'Čas údajov: ' + new Date(st.time).toLocaleTimeString('sk-SK'),
+    ].join('\n'));
+  }
+  window.addEventListener('kiosk-status', e => {
+    statusEvents++;
+    out('kiosk-events', 'Udalostí kiosk-status: ' + statusEvents);
+    showStatus(e.detail);
+  });
+  if (window.KioskTablet) showStatus(window.KioskTablet.getStatus());
+  else setTimeout(() => { if (!window.KioskTablet) out('kiosk-status', 'Mimo kiosku (window.KioskTablet neexistuje).'); }, 2000);
 
   const params = new URLSearchParams(location.search);
   if (params.size || location.hash) out('nav-out', 'Ste na: ' + (location.search + location.hash));
