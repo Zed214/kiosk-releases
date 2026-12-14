@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiosk Tablet – na stiahnutie</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #1d2733; }
+  h1 { color: #1f4e79; }
+  a { color: #1f4e79; }
+  li { margin: 10px 0; }
+  .hint { color: #6b7785; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>Kiosk Tablet</h1>
+  <p id="version" class="hint"></p>
+  <ul>
+    <li><a href="qr/">Generátor QR kódu</a> – nastavenie tabletov pre zákazníka</li>
+    <li><a href="test/">Testovacia stránka</a> – overenie kiosku na tablete</li>
+    <li><a id="apk" href="https://github.com/Zed214/kiosk-releases/releases/latest">Posledná verzia appky (APK)</a></li>
+  </ul>
+  <script>
+    fetch('latest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(l => {
+      if (!l) return;
+      document.getElementById('version').textContent = 'Posledná verzia: ' + l.versionName;
+      document.getElementById('apk').href = l.apk_url;
+    }).catch(() => {});
+  </script>
+</body>
+</html>

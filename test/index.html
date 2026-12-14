@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiosk – testovacia stránka</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; font-size: 18px; }
+  header { background: #1f4e79; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
+  main { padding: 16px 24px 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  section { background: #fff; border-radius: 8px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 18px; margin: 0 0 4px; color: #1f4e79; }
+  .expect { font-size: 14px; color: #6b7785; margin: 0 0 12px; }
+  button, a.btn { display: inline-block; padding: 12px 16px; margin: 4px 4px 4px 0; font: inherit; font-size: 16px; border: 0; border-radius: 6px; background: #1f4e79; color: #fff; text-decoration: none; cursor: pointer; }
+  input, select { font: inherit; padding: 10px; width: 100%; box-sizing: border-box; margin: 4px 0; border: 1px solid #c8d0d8; border-radius: 6px; }
+  label { font-size: 14px; color: #4a5866; display: block; margin-top: 8px; }
+  #scan-log { font-family: ui-monospace, monospace; font-size: 15px; max-height: 160px; overflow: auto; background: #f4f6f8; padding: 8px; border-radius: 6px; min-height: 40px; }
+  .out { font-size: 15px; margin-top: 8px; min-height: 22px; color: #145a32; }
+  iframe { width: 100%; height: 120px; border: 1px dashed #c8d0d8; border-radius: 6px; }
+  .info { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kiosk – testovacia stránka</h1>
+  <p>Na každej karte je napísané, čo sa má stať. Stránka beží <span id="uptime">0 s</span> od načítania.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Skener čiarových kódov</h2>
+    <p class="expect">Ťuknite do poľa a naskenujte kód. Kód sa objaví v zozname. Klávesnica na obrazovke by sa pri pripojenom skeneri nemala zobrazovať.</p>
+    <input id="scan" placeholder="Sem naskenujte kód" autocomplete="off">
+    <div id="scan-log"></div>
+  </section>
+
+  <section>
+    <h2>2. Tlačidlo Späť</h2>
+    <p class="expect">Systémové tlačidlo Späť ani gesto späť nesmú nič urobiť, ani po prechode na podstránku. Webové tlačidlo „Späť“ nižšie funguje normálne.</p>
+    <a class="btn" href="#podstranka" onclick="location.hash='podstranka'">Prejsť na podstránku (#)</a>
+    <a class="btn" href="?krok=2">Prejsť na ?krok=2</a>
+    <button onclick="history.back()">Webové Späť</button>
+    <div class="out" id="nav-out"></div>
+  </section>
+
+  <section>
+    <h2>3. Povolené a zakázané adresy</h2>
+    <p class="expect">Odkaz na wikipedia.org sa nesmie otvoriť. Odkaz s target=_blank sa otvorí v tom istom okne. E-mail a telefón nesmú nič spustiť.</p>
+    <a class="btn" href="https://sk.wikipedia.org/">wikipedia.org (zakázané)</a>
+    <a class="btn" href="?nove-okno=1" target="_blank">Nové okno (povolené)</a>
+    <a class="btn" href="mailto:test@example.com">mailto:</a>
+    <a class="btn" href="tel:+421900000000">tel:</a>
+    <label>Iframe z inej domény (má zostať prázdny):</label>
+    <iframe src="https://example.com/"></iframe>
+  </section>
+
+  <section>
+    <h2>4. Dialógy</h2>
+    <p class="expect">Každý dialóg sa zobrazí ako okno tabletu. Tlačidlo Späť ho nesmie zavrieť.</p>
+    <button onclick="alert('Toto je alert()'); out('dlg-out','alert zatvorený')">alert()</button>
+    <button onclick="out('dlg-out','confirm → ' + confirm('Uložiť záznam?'))">confirm()</button>
+    <button onclick="out('dlg-out','prompt → ' + prompt('Zadajte číslo stroja', '12'))">prompt()</button>
+    <div class="out" id="dlg-out"></div>
+  </section>
+
+  <section>
+    <h2>5. Zoznamy, dátum a čas</h2>
+    <p class="expect">Po ťuknutí sa otvorí výber. Zvolená hodnota sa vypíše pod poľom.</p>
+    <label>Stav stroja</label>
+    <select onchange="out('sel-out', this.value)">
+      <option>— vyberte —</option>
+      <optgroup label="Beží"><option>Výroba</option><option>Nábeh</option></optgroup>
+      <optgroup label="Stojí"><option>Porucha</option><option>Údržba</option><option>Čaká na materiál</option></optgroup>
+    </select>
+    <label>Viac možností</label>
+    <select multiple size="3" onchange="out('sel-out', [...this.selectedOptions].map(o => o.value).join(', '))">
+      <option>Zmena A</option><option>Zmena B</option><option>Zmena C</option>
+    </select>
+    <label>Dátum</label><input type="date" onchange="out('sel-out', this.value)">
+    <label>Čas</label><input type="time" onchange="out('sel-out', this.value)">
+    <label>Dátum a čas</label><input type="datetime-local" onchange="out('sel-out', this.value)">
+    <div class="out" id="sel-out"></div>
+  </section>
+
+  <section>
+    <h2>6. Klávesnica na obrazovke</h2>
+    <p class="expect">Bez skenera: po ťuknutí do poľa sa zobrazí klávesnica a pole zostane viditeľné nad ňou.</p>
+    <label>Poznámka</label><input placeholder="Napíšte poznámku">
+    <label>Množstvo</label><input type="number" inputmode="numeric" placeholder="0">
+  </section>
+
+  <section>
+    <h2>7. Výpadok siete</h2>
+    <p class="expect">Vypnite Wi‑Fi router alebo odpojte tablet zo siete a ťuknite na „Načítať znova“. Zobrazí sa „Bez pripojenia“. Po obnovení siete sa stránka načíta sama.</p>
+    <button onclick="location.reload()">Načítať znova</button>
+  </section>
+
+  <section>
+    <h2>8. Admin režim</h2>
+    <p class="expect">5× rýchlo ťuknite do ľavého horného rohu obrazovky a zadajte PIN. Po 5 nesprávnych PIN je admin režim 5 minút zablokovaný.</p>
+  </section>
+
+  <section>
+    <h2>Informácie</h2>
+    <div class="info" id="info"></div>
+  </section>
+</main>
+<script>
+  function out(id, text) { document.getElementById(id).textContent = text; }
+
+  const started = Date.now();
+  setInterval(() => {
+    const s = Math.round((Date.now() - started) / 1000);
+    document.getElementById('uptime').textContent = s < 120 ? s + ' s' : Math.round(s / 60) + ' min';
+  }, 1000);
+
+  // Scanner: keyboard-mode scanners type the code and finish with Enter.
+  const scan = document.getElementById('scan');
+  scan.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const code = scan.value.trim();
+      if (code) {
+        const line = document.createElement('div');
+        line.textContent = new Date().toLocaleTimeString('sk-SK') + '  ' + code;
+        document.getElementById('scan-log').prepend(line);
+      }
+      scan.value = '';
+      e.preventDefault();
+    }
+  });
+
+  const params = new URLSearchParams(location.search);
+  if (params.size || location.hash) out('nav-out', 'Ste na: ' + (location.search + location.hash));
+  window.addEventListener('hashchange', () => out('nav-out', 'Ste na: ' + (location.search + location.hash)));
+
+  document.getElementById('info').textContent = [
+    'Adresa: ' + location.href,
+    'Prehliadač: ' + navigator.userAgent,
+    'Obrazovka: ' + screen.width + ' × ' + screen.height + ' (okno ' + innerWidth + ' × ' + innerHeight + ')',
+    'Jazyk: ' + navigator.language,
+  ].join('\n');
+</script>
+</body>
+</html>

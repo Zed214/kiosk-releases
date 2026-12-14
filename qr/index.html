@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiosk – QR kód pre zákazníka</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1fr 420px; gap: 24px; }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 24px; }
+  section { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 16px; margin: 20px 0 8px; color: #1f4e79; }
+  h2:first-child { margin-top: 0; }
+  label { display: block; font-size: 13px; margin: 10px 0 4px; color: #4a5866; }
+  input, select, textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; border: 1px solid #c8d0d8; border-radius: 4px; }
+  textarea { min-height: 70px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .check input { width: auto; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  button { padding: 8px 14px; font: inherit; border: 0; border-radius: 4px; background: #1f4e79; color: #fff; cursor: pointer; }
+  button.secondary { background: #e3e8ed; color: #1d2733; }
+  #qr svg { width: 100%; height: auto; }
+  #qr-title { font-size: 18px; font-weight: 600; text-align: center; margin: 8px 0; }
+  #status { font-size: 13px; margin-top: 8px; }
+  .warn { color: #b03a2e; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; background: #f4f6f8; padding: 8px; border-radius: 4px; max-height: 260px; overflow: auto; }
+  .hint { font-size: 12px; color: #6b7785; }
+  @media print {
+    body { background: #fff; }
+    main { display: block; }
+    h1, section.form, .buttons, pre, #status, .no-print { display: none !important; }
+    section { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kiosk – QR kód pre nastavenie tabletov</h1>
+
+  <section class="form">
+    <h2>Zákazník</h2>
+    <label>Názov profilu (len pre vás, napr. meno zákazníka)</label>
+    <input id="name">
+
+    <p class="hint" id="latest-info"></p>
+    <button class="secondary" id="use-test" hidden>Použiť testovaciu stránku</button>
+
+    <h2>Webová aplikácia</h2>
+    <label>URL adresa webovej aplikácie</label>
+    <input id="kiosk_url" placeholder="https://vyroba.zakaznik.sk/">
+    <label>Povolené domény (oddelené čiarkou; prázdne = len doména z URL)</label>
+    <input id="allowed_hosts" placeholder="vyroba.zakaznik.sk, login.zakaznik.sk">
+    <div class="check"><input type="checkbox" id="allow_http"><span>Povoliť http:// (len interná sieť)</span></div>
+    <label>Certifikát firemnej CA zákazníka (PEM, voliteľné)</label>
+    <textarea id="ca_cert" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+
+    <h2>Wi‑Fi</h2>
+    <div class="row">
+      <div><label>Názov siete (SSID)</label><input id="wifi_ssid"></div>
+      <div><label>Heslo</label><input id="wifi_password"></div>
+    </div>
+    <div class="row">
+      <div><label>Zabezpečenie</label>
+        <select id="wifi_security"><option value="WPA">WPA/WPA2/WPA3</option><option value="NONE">Bez hesla</option><option value="WEP">WEP</option></select>
+      </div>
+      <div class="check" style="margin-top:30px"><input type="checkbox" id="wifi_hidden"><span>Skrytá sieť</span></div>
+    </div>
+
+    <h2>Kiosk</h2>
+    <div class="row">
+      <div><label>Admin PIN</label><input id="admin_pin" inputmode="numeric"></div>
+      <div><label>Nočné obnovenie stránky – hodina (prázdne = vypnuté)</label><input id="nightly_reload_hour" inputmode="numeric" placeholder="3"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="scanner_warning" checked><span>Upozorniť, keď sa skener odpojí</span></div>
+    <div class="check"><input type="checkbox" id="block_debugging" checked><span>Vypnúť USB ladenie (adb) – odporúčané pre výrobu</span></div>
+
+    <h2>Appka na vašom serveri</h2>
+    <label>Adresa APK (HTTPS)</label>
+    <input id="apk_url" placeholder="https://server.firma.sk/kiosk/app-release.apk">
+    <label>Kontrolný súčet podpisu (výstup tools/signature-checksum.sh)</label>
+    <input id="signature_checksum">
+    <label>Adresa update.json pre automatické aktualizácie (prázdne = vypnuté)</label>
+    <input id="update_url" placeholder="https://server.firma.sk/kiosk/update.json">
+    <label>Okno pre aktualizácie appky a systému (hodiny od-do)</label>
+    <input id="update_window" value="22-5">
+
+    <h2>Tablet</h2>
+    <div class="row">
+      <div><label>Jazyk</label><input id="locale" value="sk_SK"></div>
+      <div><label>Časové pásmo</label><input id="time_zone" value="Europe/Bratislava"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="generate">Vytvoriť QR kód</button>
+      <button class="secondary" id="save">Uložiť profil (.json)</button>
+      <button class="secondary" id="load">Načítať profil</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint">Profil sa ukladá len do súboru vo vašom počítači; táto stránka nič neposiela na internet.
+      Uložený profil obsahuje heslo Wi‑Fi a PIN, uchovávajte ho bezpečne.</p>
+  </section>
+
+  <section>
+    <div id="qr-title"></div>
+    <div id="qr"></div>
+    <div id="status"></div>
+    <div class="buttons no-print"><button class="secondary" id="print">Vytlačiť</button></div>
+    <h2 class="no-print">Postup na tablete</h2>
+    <ol class="hint no-print">
+      <li>Tablet továrensky resetovať (alebo nový tablet zapnúť).</li>
+      <li>Na uvítacej obrazovke 6× ťuknúť na prázdne miesto.</li>
+      <li>Naskenovať tento QR kód a počkať (2–3 min). Tablet sa pripojí na Wi‑Fi, nainštaluje appku a spustí webovú aplikáciu.</li>
+    </ol>
+    <pre id="json"></pre>
+  </section>
+</main>
+
+<script src="qrcode.js"></script>
+<script>
+const FIELDS = ['name', 'kiosk_url', 'allowed_hosts', 'allow_http', 'ca_cert', 'wifi_ssid', 'wifi_password',
+  'wifi_security', 'wifi_hidden', 'admin_pin', 'nightly_reload_hour', 'scanner_warning', 'block_debugging',
+  'apk_url', 'signature_checksum', 'update_url', 'update_window', 'locale', 'time_zone'];
+const $ = id => document.getElementById(id);
+const val = id => { const el = $(id); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
+
+const PACKAGE = 'sk.kiosk.tablet';
+const P = 'android.app.extra.PROVISIONING_';
+
+function buildPayload() {
+  const errors = [];
+  if (!val('kiosk_url').startsWith('https://') && !val('kiosk_url').startsWith('http://')) errors.push('URL webovej aplikácie');
+  if (!val('apk_url').startsWith('https://')) errors.push('adresa APK (musí byť https://)');
+  if (!val('signature_checksum')) errors.push('kontrolný súčet podpisu');
+  if (!val('wifi_ssid')) errors.push('Wi‑Fi SSID');
+  if (!val('admin_pin')) errors.push('admin PIN');
+  if (errors.length) throw new Error('Chýba alebo je nesprávne: ' + errors.join(', '));
+
+  // Kiosk settings, read by the app (all values as strings).
+  const extras = {
+    kiosk_url: val('kiosk_url'),
+    admin_pin: val('admin_pin'),
+    allow_http: String(val('allow_http')),
+    scanner_warning: String(val('scanner_warning')),
+    block_debugging: String(val('block_debugging')),
+    update_window: val('update_window'),
+  };
+  if (val('allowed_hosts')) extras.allowed_hosts = val('allowed_hosts');
+  if (val('update_url')) extras.update_url = val('update_url');
+  if (val('nightly_reload_hour') !== '') extras.nightly_reload_hour = val('nightly_reload_hour');
+  if (val('ca_cert')) {
+    // Only the base64 body, to keep the QR code small.
+    extras.ca_cert = val('ca_cert').replace(/-----(BEGIN|END) CERTIFICATE-----/g, '').replace(/\s+/g, '');
+  }
+
+  const payload = {};
+  payload[P + 'DEVICE_ADMIN_COMPONENT_NAME'] = PACKAGE + '/.KioskAdminReceiver';
+  payload[P + 'DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION'] = val('apk_url');
+  payload[P + 'DEVICE_ADMIN_SIGNATURE_CHECKSUM'] = val('signature_checksum');
+  payload[P + 'WIFI_SSID'] = val('wifi_ssid');
+  payload[P + 'WIFI_SECURITY_TYPE'] = val('wifi_security');
+  if (val('wifi_security') !== 'NONE') payload[P + 'WIFI_PASSWORD'] = val('wifi_password');
+  if (val('wifi_hidden')) payload[P + 'WIFI_HIDDEN'] = true;
+  payload[P + 'LEAVE_ALL_SYSTEM_APPS_ENABLED'] = true;
+  payload[P + 'SKIP_EDUCATION_SCREENS'] = true;
+  if (val('locale')) payload[P + 'LOCALE'] = val('locale');
+  if (val('time_zone')) payload[P + 'TIME_ZONE'] = val('time_zone');
+  payload[P + 'ADMIN_EXTRAS_BUNDLE'] = extras;
+  return payload;
+}
+
+function generate() {
+  const status = $('status');
+  status.className = '';
+  try {
+    const text = JSON.stringify(buildPayload());
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const qr = qrcode(0, 'L');
+    qr.addData(text, 'Byte');
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    $('qr-title').textContent = val('name') || '';
+    $('json').textContent = JSON.stringify(JSON.parse(text), null, 2);
+    const bytes = new TextEncoder().encode(text).length;
+    status.textContent = `Veľkosť: ${bytes} bajtov.`;
+    if (bytes > 2000) {
+      status.className = 'warn';
+      status.textContent += ' QR kód je veľký, niektoré tablety ho môžu čítať ťažko (napr. pre dlhý certifikát). Tlačte ho väčší.';
+    }
+  } catch (e) {
+    $('qr').innerHTML = '';
+    $('json').textContent = '';
+    status.className = 'warn';
+    status.textContent = e.message;
+  }
+}
+
+function saveProfile() {
+  const data = {};
+  FIELDS.forEach(f => data[f] = val(f));
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (val('name') || 'zakaznik').replace(/[^\w.-]+/g, '_') + '.kiosk.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function loadProfile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      FIELDS.forEach(f => {
+        if (!(f in data)) return;
+        const el = $(f);
+        if (el.type === 'checkbox') el.checked = !!data[f]; else el.value = data[f];
+      });
+      generate();
+    } catch (e) {
+      $('status').className = 'warn';
+      $('status').textContent = 'Súbor profilu sa nedá načítať: ' + e.message;
+    }
+  };
+  reader.readAsText(file);
+}
+
+// When served from the download site (GitHub Pages), prefill values of the latest release.
+fetch('../latest.json', { cache: 'no-store' })
+  .then(r => r.ok ? r.json() : null)
+  .then(latest => {
+    if (!latest) return;
+    const fill = (id, value) => { if (value && !$(id).value) $(id).value = value; };
+    fill('apk_url', latest.apk_url);
+    fill('signature_checksum', latest.signature_checksum);
+    fill('update_url', latest.update_url);
+    $('latest-info').textContent = 'Posledná verzia appky: ' + latest.versionName;
+    if (latest.test_url) {
+      $('use-test').hidden = false;
+      $('use-test').onclick = () => {
+        $('kiosk_url').value = latest.test_url;
+        $('allowed_hosts').value = latest.test_host || '';
+        generate();
+      };
+    }
+  })
+  .catch(() => {});
+
+$('generate').onclick = generate;
+$('save').onclick = saveProfile;
+$('load').onclick = () => $('file').click();
+$('file').onchange = e => e.target.files[0] && loadProfile(e.target.files[0]);
+$('print').onclick = () => window.print();
+</script>
+</body>
+</html>
