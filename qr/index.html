@@ -75,6 +75,7 @@
     <div class="check"><input type="checkbox" id="scanner_warning" checked><span>Upozorniť, keď sa skener odpojí</span></div>
     <div class="check"><input type="checkbox" id="status_bar"><span>Zobraziť stavový pás (batéria, Wi‑Fi, hodiny)</span></div>
     <div class="check"><input type="checkbox" id="charger_warning"><span>Upozorniť, keď sa odpojí nabíjačka</span></div>
+    <div class="check"><input type="checkbox" id="power_menu" checked><span>Povoliť vypnutie a reštart tlačidlom napájania (dlhé podržanie)</span></div>
     <div class="check"><input type="checkbox" id="block_debugging" checked><span>Vypnúť USB ladenie (adb) – odporúčané pre výrobu</span></div>
 
     <h2>Appka na vašom serveri</h2>
@@ -121,7 +122,7 @@
 <script src="qrcode.js"></script>
 <script>
 const FIELDS = ['name', 'kiosk_url', 'allowed_hosts', 'allow_http', 'ca_cert', 'wifi_ssid', 'wifi_password',
-  'wifi_security', 'wifi_hidden', 'admin_pin', 'nightly_reload_hour', 'scanner_warning', 'status_bar', 'charger_warning', 'block_debugging',
+  'wifi_security', 'wifi_hidden', 'admin_pin', 'nightly_reload_hour', 'scanner_warning', 'status_bar', 'charger_warning', 'power_menu', 'block_debugging',
   'apk_url', 'signature_checksum', 'update_url', 'update_window', 'locale', 'time_zone'];
 const $ = id => document.getElementById(id);
 const val = id => { const el = $(id); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
@@ -146,6 +147,7 @@ function buildPayload() {
     scanner_warning: String(val('scanner_warning')),
     status_bar: String(val('status_bar')),
     charger_warning: String(val('charger_warning')),
+    power_menu: String(val('power_menu')),
     block_debugging: String(val('block_debugging')),
     update_window: val('update_window'),
   };
